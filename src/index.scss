@@ -1,0 +1,58 @@
+@font-face {
+  font-family: 'LCDDotTR';
+  src: url('/assets/fonts/lcddot_tr.woff2') format('woff2'),
+       url('/assets/fonts/lcddot_tr.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'SinkinSans';
+  src: url('/assets/fonts/Sinkin/SinkinSans-400Regular-webfont.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'SinkinSans';
+  src: url('/assets/fonts/Sinkin/SinkinSans-500Medium-webfont.woff') format('woff');
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  user-select: none;
+  font-family: Arial, Helvetica, sans-serif;
+  color: white;
+  background-color: #2b4162;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.15) 0%, rgba(0, 0, 0, 0.15) 100%), radial-gradient(at top center, rgba(255, 255, 255, 0.40) 0%, rgba(0, 0, 0, 0.40) 120%) #989898;
+  background-blend-mode: multiply;
+
+  width: 100vw;
+  height: 100vh;
+  margin: auto;
+  font-size: max(6px, 1.25vw);
+}
+
+.bay>*[data-rack-units="1"] {
+  grid-row: auto / span 1;
+}
+
+.bay>*[data-rack-units="2"] {
+  grid-row: auto / span 2;
+}
+
+.bay>*[data-rack-units="3"] {
+  grid-row: auto / span 3;
+}
+
+.bay>*[data-rack-units="4"] {
+  grid-row: auto / span 4;
+}
