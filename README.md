@@ -1,99 +1,129 @@
 # Q-SYS HTML5 Workshop - React
 
+A sample React app that controls a Q-SYS Core from the browser. It uses [QRWC](https://github.com/qsys-sd/qrwc) (`@q-sys/qrwc`), the Q-SYS library for reading and changing the controls in a design over a WebSocket.
+
+The app draws an equipment rack with a working pink noise panel. Move the fader or press mute in the browser and the Core changes. Change it on the Core and the browser follows.
+
+It was written for the HTML5 workshop at the Q-SYS UK Developer Summit 2025, as a starting point for building your own Q-SYS web interfaces. It is a learning example, not a production-ready product.
+
+## Requirements
+
+- [Node.js](https://nodejs.org/) 22.12 or later
+- Q-SYS Designer 10.5.2 or later, to open the sample design
+- A Q-SYS Core that your browser can reach over the network, or Designer in emulation mode
+
+Some familiarity with React and Q-SYS Designer will help.
+
 ## Getting started
 
-Install the dependencies, then create your local settings file:
+### 1. Get the code
 
 ```bash
+git clone https://github.com/ColinHasted/Q-SYS-UK-Dev-Summit-2025_HTML5-Workshop-React.git
+cd Q-SYS-UK-Dev-Summit-2025_HTML5-Workshop-React
 npm install
+```
+
+### 2. Run the Q-SYS design
+
+Open `q-sys_design_files/HTML5 Sample Project.qsys` in Q-SYS Designer, then load it to your Core or emulate it.
+
+To use your own design instead, add a pink noise generator named `Pink_Noise_Generator` and set its script access so that external clients can use it. QRWC only sees components with script access enabled.
+
+### 3. Configure the connection
+
+Copy the settings template:
+
+```bash
 cp .env.example .env.local
 ```
 
-Set your Core's address and access key in `.env.local`, then start the dev server:
+Then edit `.env.local`:
+
+| Setting | Value |
+| --- | --- |
+| `VITE_QSYS_HOST` | IP address or hostname of the Core, or of the PC running Designer if you are emulating |
+| `VITE_QSYS_API_KEY` | QRC access key. Leave empty if the Core has no access control. Keep the single quotes, and write any `$` in the key as `\$` |
+
+The app connects over `ws://` by default. To use an encrypted connection, start the host with `wss://`. The Core then needs a certificate that your browser trusts.
+
+> [!WARNING]
+> The access key is not secret from users of the app. It is compiled into the JavaScript bundle, so anyone who can load the built app can read it. Over `ws://` it also crosses the network unencrypted. Host the app on a trusted network only, and don't publish the `dist/` folder.
+
+### 4. Start the app
 
 ```bash
 npm run dev
 ```
 
-`.env.local` is git-ignored, so your settings stay on your machine. Restart the dev server after changing it.
+Open <http://localhost:5173>. The power LED on the Core 24f panel lights up when the app is connected.
 
-- `VITE_QSYS_HOST`: Core IP or hostname. Uses `ws://` unless you include `wss://`, which needs a certificate the browser trusts.
-- `VITE_QSYS_API_KEY`: QRC access key. Leave empty if the Core has no access control.
+To connect to a different Core without editing your settings, add its address to the URL, for example `http://localhost:5173/?host=192.168.1.50`. The access key is only sent to the host set in `.env.local`, so this only works for Cores without access control.
 
-> **The access key is not secret from users of the app.** It is compiled into the JavaScript bundle, so anyone who can load the built app can read it. Over `ws://` it also crosses the network unencrypted. Host the app on a trusted network only, and don't publish `dist/`.
+## Troubleshooting
 
-You can override the address with `?host=192.168.1.50` in the URL. The access key is only sent to the host set in `.env.local`, so this works for other Cores only if they have no access control.
+The browser console logs each connection step and lists the components found in the design.
 
-## React + TypeScript + Vite
+| Problem | What to check |
+| --- | --- |
+| Power LED stays off | The design is running, the Core address and access key are correct, and your browser can reach the Core |
+| Power LED is on, but the pink noise panel does nothing | The component is named exactly `Pink_Noise_Generator` and has script access enabled |
+| Changes to `.env.local` have no effect | Restart the dev server |
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## How it works
 
-Currently, two official plugins are available:
+| File | Purpose |
+| --- | --- |
+| `src/services/QrwcProvider.tsx` | Opens one connection and shares the Core's components with the whole app through React context. Reconnects if the connection drops, and reloads the components if the design changes |
+| `src/services/useQrwc.ts` | `useQrwc` hook: connection state and all components |
+| `src/services/useQrwcControl.ts` | `useQrwcComponent` and `useQrwcControl` hooks: find one component or one control by name |
+| `src/components/pink-noise/PinkNoise.tsx` | Worked example: reads, follows and changes the `mute` and `level` controls |
+| `src/components/core-24f/Core24f.tsx` | Uses the connection state for the power LED |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+The other components only draw the rack.
 
-### React Compiler
+## Adding your own control
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Any component inside `<QrwcProvider>` (see `src/App.tsx`) can use the hooks. This example is a mute button for a gain component named `My_Gain`. Save it as `src/MuteButton.tsx`, then add `<MuteButton />` to `AppContent` in `src/App.tsx`:
 
-### Expanding the ESLint configuration
+```tsx
+import { useEffect, useState } from 'react';
+import { useQrwcControl } from './services';
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+export function MuteButton() {
+  // null until the app is connected and the control is found
+  const control = useQrwcControl('My_Gain', 'mute');
+  const [muted, setMuted] = useState(false);
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+  useEffect(() => {
+    if (!control) return;
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+    const onUpdate = (state: { Bool?: boolean }) => setMuted(state.Bool ?? false);
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+    onUpdate(control.state); // current value
+    control.on('update', onUpdate); // later changes
+
+    // Remove the listener, or they build up each time the app reconnects
+    return () => control.removeListener('update', onUpdate);
+  }, [control]);
+
+  return (
+    <button disabled={!control} onClick={() => control?.update(!muted)}>
+      {muted ? 'Muted' : 'Mute'}
+    </button>
+  );
+}
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Scripts
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Type-check and build to `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | Run ESLint |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## License
+
+[MIT](LICENSE)
