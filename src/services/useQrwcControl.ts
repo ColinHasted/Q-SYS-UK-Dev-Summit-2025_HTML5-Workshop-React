@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQrwc } from './useQrwc';
-import type { Control, Component } from '@q-sys/qrwc';
+import type { QrwcComponent, QrwcControl } from './qrwc-types';
 
 /**
  * Simple hook to access a Q-SYS component
@@ -8,7 +8,7 @@ import type { Control, Component } from '@q-sys/qrwc';
  */
 export function useQrwcComponent(componentName: string) {
   const { initialized, components } = useQrwc();
-  const [component, setComponent] = useState<Component<string> | null>(null);
+  const [component, setComponent] = useState<QrwcComponent | null>(null);
 
   useEffect(() => {
     if (!initialized) {
@@ -34,9 +34,9 @@ export function useQrwcComponent(componentName: string) {
 /**
  * Hook to access a specific control within a component
  */
-export function useQrwcControl(componentName: string, controlName: string): Control | null {
+export function useQrwcControl(componentName: string, controlName: string): QrwcControl | null {
   const component = useQrwcComponent(componentName);
-  const [control, setControl] = useState<Control | null>(null);
+  const [control, setControl] = useState<QrwcControl | null>(null);
 
   useEffect(() => {
     if (!component) {

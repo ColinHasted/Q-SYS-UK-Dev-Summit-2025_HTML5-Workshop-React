@@ -31,6 +31,16 @@ const PinkNoise: React.FC<PinkNoiseProps> = ({ className }) => {
 
     console.log('✅ Pink Noise - Component found! Setting up controls...');
 
+    // Event handlers for updates from Q-SYS
+    const onMuteUpdate = (state: { Bool?: boolean }) => {
+      setMute(state.Bool ?? false);
+      console.log('🔇 Pink Noise - Mute updated from Q-SYS:', state.Bool);
+    };
+    const onLevelUpdate = (state: { Value?: number }) => {
+      setLevel(state.Value ?? -100);
+      console.log('🎚️ Pink Noise - Level updated from Q-SYS:', state.Value, 'dB');
+    };
+
     // Setup the MUTE control
     const muteControl = component.controls['mute'];
     if (muteControl) {
@@ -41,10 +51,7 @@ const PinkNoise: React.FC<PinkNoiseProps> = ({ className }) => {
       console.log('🔇 Pink Noise - Mute control initialized:', initialMute);
 
       // Register event handler for mute updates
-      muteControl.on('update', (state: { Bool?: boolean }) => {
-        setMute(state.Bool ?? false);
-        console.log('🔇 Pink Noise - Mute updated from Q-SYS:', state.Bool);
-      });
+      muteControl.on('update', onMuteUpdate);
     }
 
     // Setup the LEVEL control
@@ -57,11 +64,14 @@ const PinkNoise: React.FC<PinkNoiseProps> = ({ className }) => {
       console.log('🎚️ Pink Noise - Level control initialized:', initialLevel, 'dB');
 
       // Register event handler for level updates
-      levelControl.on('update', (state: { Value?: number }) => {
-        setLevel(state.Value ?? -100);
-        console.log('🎚️ Pink Noise - Level updated from Q-SYS:', state.Value, 'dB');
-      });
+      levelControl.on('update', onLevelUpdate);
     }
+
+    // Remove the handlers when the component changes or disconnects, so they don't build up
+    return () => {
+      muteControl?.removeListener('update', onMuteUpdate);
+      levelControl?.removeListener('update', onLevelUpdate);
+    };
   }, [component]);
 
   /**
