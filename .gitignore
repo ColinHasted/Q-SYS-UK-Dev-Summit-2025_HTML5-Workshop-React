@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local environment (Core address and access key) - copy .env.example to .env.local
+.env
+.env.*
+!.env.example
